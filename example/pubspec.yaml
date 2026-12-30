@@ -12,14 +12,14 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-
+  cupertino_ui: ^1.1.8
+  material_ui: ^1.14.0
   platform_os:
     path: ../
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-
   flutter_lints: ^6.0.0
 
 flutter:
