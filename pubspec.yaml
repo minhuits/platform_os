@@ -1,11 +1,19 @@
 name: platform_os
-description: It also supports the web with packages that return widgets depending on the platform OS.
-version: 1.0.2
+description: Return widgets, themes, and values based on the platform OS (Android, iOS, macOS, Windows, Linux, Fuchsia, and Web) with full web support.
+version: 2.0.0
 repository: https://github.com/minhuits/platform_os
+issue_tracker: https://github.com/minhuits/platform_os/issues
+
+topics:
+  - platform
+  - os
+  - widget
+  - theme
+  - web
 
 environment:
-  sdk: '>=2.18.5 <3.0.0'
-  flutter: ">=1.17.0"
+  sdk: ^3.8.0
+  flutter: '>=3.32.0'
 
 dependencies:
   flutter:
@@ -15,4 +23,4 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
 
-  flutter_lints: ^2.0.1
+  flutter_lints: ^6.0.0

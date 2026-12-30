@@ -34,11 +34,17 @@ class MyApp2 extends StatelessWidget {
     const title = 'Flutter Demo';
 
     return MaterialApp(
-      theme: PlatformOS.themeData(
-        iOS: ThemeData(primarySwatch: Colors.blue),
-        android: ThemeData(primarySwatch: Colors.green),
+      theme: PlatformOS.theme(
+        ThemeData(useMaterial3: true),
+        iOS: (data) => data.copyWith(
+          colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
+        ),
+        android: (data) => data.copyWith(
+          colorScheme: ColorScheme.fromSeed(seedColor: Colors.green),
+        ),
       ),
       home: const PlatformOS(
+        fallback: MyHomePage(title: title),
         iOS: MyHomePage(title: '$title iOS'),
         android: MyHomePage(title: '$title Android'),
       ),
@@ -79,11 +85,29 @@ class _MyHomePageState extends State<MyHomePage> {
               iOS: Text('iOS Platform Test: '),
               android: Text('Android Platform Test: '),
             ),
-            Text('$_counter', style: Theme.of(context).textTheme.headline4),
+            Text(
+              '$_counter',
+              style: Theme.of(context).textTheme.headlineMedium,
+            ),
             const SizedBox(height: 20),
             PlatformOS(
               iOS: CupertinoSwitch(value: _value, onChanged: onChanged),
               android: Switch(value: _value, onChanged: onChanged),
+            ),
+            const SizedBox(height: 20),
+            PlatformOS.builder(
+              fallback: (context) => Text(
+                'Built lazily on ${defaultTargetPlatform.name}',
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+              iOS: (context) => Text(
+                'Built lazily on iOS',
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+              android: (context) => Text(
+                'Built lazily on Android',
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
             ),
           ],
         ),
