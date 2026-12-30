@@ -1,6 +1,6 @@
 # Platform OS
 
-<img src="https://github.com/minhuits/platform_os/blob/master/images/image.png?raw=true" width="70%" height="80%" alt="Platform OS"/>
+<img src="https://github.com/minhuits/platform_os/blob/master/images/image.webp?raw=true" width="70%" height="80%" alt="Platform OS"/>
 
 ## Platform & Design System Support
 
