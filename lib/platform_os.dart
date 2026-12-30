@@ -116,7 +116,7 @@ final class PlatformOS extends StatelessWidget {
     return Builder(
       key: key,
       builder: (context) {
-        return (platform ?? defaultTargetPlatform).pick<WidgetBuilder>(
+        return platform.orDefault.pick<WidgetBuilder>(
           fallback ?? _defaultBuilder,
           android: android,
           iOS: iOS,
@@ -164,7 +164,7 @@ final class PlatformOS extends StatelessWidget {
     TargetPlatform? platform,
     bool? isWeb,
   }) {
-    return (platform ?? defaultTargetPlatform).pick<T Function(T)>(
+    return platform.orDefault.pick<T Function(T)>(
       (data) => data,
       android: android,
       iOS: iOS,
@@ -179,7 +179,7 @@ final class PlatformOS extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return (platform ?? defaultTargetPlatform).pick(
+    return platform.orDefault.pick(
       fallback,
       android: android,
       iOS: iOS,
@@ -348,6 +348,10 @@ extension TargetPlatformExtension on TargetPlatform {
 
 // Private helpers
 Widget _defaultBuilder(BuildContext context) => const SizedBox.shrink();
+
+extension on TargetPlatform? {
+  TargetPlatform get orDefault => this ?? defaultTargetPlatform;
+}
 
 extension on TargetPlatform {
   bool get isNativeApple =>
