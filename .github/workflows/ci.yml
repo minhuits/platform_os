@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main, develop, 'refactor/**']
+  pull_request:
+    branches: [master, main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify (Flutter ${{ matrix.flutter }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        flutter: ['3.32.0', 'stable']
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter SDK
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ matrix.flutter == 'stable' && '' || matrix.flutter }}
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Check formatting
+        if: matrix.flutter == 'stable'
+        run: dart format --output=none --set-exit-if-changed lib test example/lib example/test
+
+      - name: Run static analysis (package)
+        run: flutter analyze --fatal-infos --fatal-warnings lib test
+
+      - name: Verify lower-bound dependency compatibility (downgrade)
+        if: matrix.flutter == 'stable'
+        run: |
+          flutter pub downgrade
+          flutter analyze --fatal-infos --fatal-warnings lib test
+          flutter pub upgrade
+
+      - name: Run package tests
+        run: flutter test
+
+      - name: Analyze and test example
+        if: matrix.flutter == 'stable'
+        working-directory: example
+        run: |
+          flutter pub get
+          flutter analyze --fatal-infos --fatal-warnings
+          flutter test
+
+      - name: Collect LCOV coverage
+        if: matrix.flutter == 'stable'
+        run: |
+          ./scripts/coverage.sh
+          {
+            echo "## Test Coverage (LCOV)"
+            cat coverage/summary.md
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload LCOV coverage artifact
+        if: matrix.flutter == 'stable'
+        uses: actions/upload-artifact@v4
+        with:
+          name: lcov-coverage
+          path: coverage/lcov.info
+
+      - name: Validate pub publish dry-run
+        if: matrix.flutter == 'stable'
+        run: flutter pub publish --dry-run

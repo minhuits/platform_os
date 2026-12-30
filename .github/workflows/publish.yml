@@ -1,0 +1,87 @@
+name: Publish
+
+on:
+  push:
+    tags:
+      - 'v*'
+      - 'platform_os-v*'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Run pub publish --dry-run instead of live publish'
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish platform_os to pub.dev
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve publish mode and verify tag version
+        id: target
+        shell: bash
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            DRY_RUN="${{ inputs.dry_run }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+            TAG_VERSION="${TAG#platform_os-}"
+            TAG_VERSION="${TAG_VERSION#v}"
+            PUBSPEC_VERSION="$(awk '/^version:[[:space:]]*/ { print $2; exit }' pubspec.yaml)"
+            if [[ "$TAG_VERSION" != "$PUBSPEC_VERSION" ]]; then
+              echo "Tag version ($TAG_VERSION) != pubspec version ($PUBSPEC_VERSION)" >&2
+              exit 1
+            fi
+            DRY_RUN="false"
+          fi
+          echo "dry_run=$DRY_RUN" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Flutter SDK
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Run pre-publish checks
+        run: |
+          dart format --output=none --set-exit-if-changed lib test example/lib example/test
+          flutter analyze --fatal-infos --fatal-warnings lib test
+          flutter test
+
+      - name: Publish package (dry-run or OIDC live)
+        shell: bash
+        run: |
+          if [[ "${{ steps.target.outputs.dry_run }}" == "true" ]]; then
+            flutter pub publish --dry-run
+            exit 0
+          fi
+
+          set +e
+          OUTPUT="$(flutter pub publish --force 2>&1)"
+          STATUS=$?
+          set -e
+          printf '%s\n' "$OUTPUT"
+
+          if [[ $STATUS -ne 0 ]]; then
+            if [[ "$OUTPUT" == *"already exists"* ]]; then
+              echo "platform_os already exists on pub.dev; skipping."
+              exit 0
+            fi
+            exit "$STATUS"
+          fi

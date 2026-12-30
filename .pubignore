@@ -1,0 +1,9 @@
+.dart_tool/
+.github/
+.packages
+.widget_preview/
+**/build/
+**/coverage/
+**/doc/api/
+pubspec.lock
+scripts/
