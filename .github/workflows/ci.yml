@@ -16,12 +16,16 @@ concurrency:
 
 jobs:
   verify:
-    name: Verify (Flutter ${{ matrix.flutter }})
+    name: Verify (Flutter ${{ matrix.label }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        flutter: ['3.32.0', 'stable']
+        include:
+          - label: '3.32.0'
+            flutter-version: '3.32.0'
+          - label: 'stable'
+            flutter-version: ''
 
     steps:
       - name: Checkout repository
@@ -30,32 +34,32 @@ jobs:
       - name: Set up Flutter SDK
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: ${{ matrix.flutter == 'stable' && '' || matrix.flutter }}
+          flutter-version: ${{ matrix.flutter-version }}
           channel: stable
           cache: true
 
       - name: Install dependencies
-        run: flutter pub get
+        run: flutter pub get --no-example
 
       - name: Check formatting
-        if: matrix.flutter == 'stable'
+        if: matrix.label == 'stable'
         run: dart format --output=none --set-exit-if-changed lib test example/lib example/test
 
       - name: Run static analysis (package)
         run: flutter analyze --fatal-infos --fatal-warnings lib test
 
       - name: Verify lower-bound dependency compatibility (downgrade)
-        if: matrix.flutter == 'stable'
+        if: matrix.label == 'stable'
         run: |
-          flutter pub downgrade
+          flutter pub downgrade --no-example
           flutter analyze --fatal-infos --fatal-warnings lib test
-          flutter pub upgrade
+          flutter pub upgrade --no-example
 
       - name: Run package tests
         run: flutter test
 
       - name: Analyze and test example
-        if: matrix.flutter == 'stable'
+        if: matrix.label == 'stable'
         working-directory: example
         run: |
           flutter pub get
@@ -63,7 +67,7 @@ jobs:
           flutter test
 
       - name: Collect LCOV coverage
-        if: matrix.flutter == 'stable'
+        if: matrix.label == 'stable'
         run: |
           ./scripts/coverage.sh
           {
@@ -72,12 +76,12 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload LCOV coverage artifact
-        if: matrix.flutter == 'stable'
+        if: matrix.label == 'stable'
         uses: actions/upload-artifact@v4
         with:
           name: lcov-coverage
           path: coverage/lcov.info
 
       - name: Validate pub publish dry-run
-        if: matrix.flutter == 'stable'
+        if: matrix.label == 'stable'
         run: flutter pub publish --dry-run
