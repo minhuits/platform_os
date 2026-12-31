@@ -5,5 +5,6 @@
 **/build/
 **/coverage/
 **/doc/api/
+AGENTS.md
 pubspec.lock
 scripts/
