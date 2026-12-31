@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:platform_os/platform_os.dart';
@@ -321,15 +320,12 @@ void main() {
     testWidgets('uses defaultTargetPlatform when platform is not specified', (
       tester,
     ) async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
-      addTearDown(() => debugDefaultTargetPlatformOverride = null);
-
       await tester.pumpWidget(
         _wrap(const PlatformOS(macOS: Text('macOS'), android: Text('Android'))),
       );
 
       expect(find.text('macOS'), findsOneWidget);
-    });
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
   });
 
   group('PlatformOS.builder', () {
